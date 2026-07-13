@@ -1,0 +1,15 @@
+﻿const fs = require('fs');
+const filePath = 'C:\\Users\\navee\\project\\brainly-frontend\\src\\icons\\TwitterIcon.tsx';
+let data = fs.readFileSync(filePath, 'utf8');
+let lines = data.split(/\r?\n/);
+let line = lines[3];
+console.log('Original line:', line);
+const match = line.match(/^(\s*)/);
+const indentation = match[1];
+const contentStart = line.indexOf('"') + 1;
+const content = line.substring(contentStart);
+const newLine = `${indentation}<path d="${content}" />`;
+lines[3] = newLine;
+const newData = lines.join('\n');
+fs.writeFileSync(filePath, newData, 'utf8');
+console.log('Fixed file');
