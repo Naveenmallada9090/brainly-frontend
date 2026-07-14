@@ -4,10 +4,12 @@ import { Button } from "../components/Button";
 import { Logo } from "../icons/Logo";
 import axios from "axios";
 import { BACKEND_URL } from "../config";
+import { useNavigate } from "react-router-dom";
 
 export function Signup() {
     const usernameRef = useRef<HTMLInputElement>(null);
     const passwordRef = useRef<HTMLInputElement>(null);
+    const navigate = useNavigate();
 
     async function signup() {
         const username = usernameRef.current?.value;
@@ -23,6 +25,7 @@ export function Signup() {
                 password
             });
             alert("You have signed up!");
+            navigate("/signin");
         } catch (err) {
             console.error(err);
             if (axios.isAxiosError(err)) {

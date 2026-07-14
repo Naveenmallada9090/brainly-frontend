@@ -4,12 +4,14 @@ import { Button } from "../components/Button";
 import { Logo } from "../icons/Logo";
 import axios from "axios";
 import { BACKEND_URL } from "../config";
+import { useNavigate } from "react-router-dom";
 
 export function Signin() {
     const usernameRef = useRef<HTMLInputElement>(null);
     const passwordRef = useRef<HTMLInputElement>(null);
     const [token, setToken] = useState<string | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
+    const navigate = useNavigate();
 
     async function signin() {
         const username = usernameRef.current?.value;
@@ -31,6 +33,7 @@ export function Signin() {
             setToken(jwt);
             localStorage.setItem("token", jwt);
             alert("Signed in successfully!");
+            navigate("/dashboard");
         } catch (err) {
             console.error(err);
             alert("Sign in failed");
@@ -45,15 +48,7 @@ export function Signin() {
             <div className="flex justify-center pt-4">
                 <Button onClick={signin} loading={loading} variant="primary" text="Signin" fullWidth={true} startIcon={<Logo />}/>
             </div> 
-            {token && (
-                <div className="mt-4 p-3 bg-blue-50 rounded border-l-4 border-blue-500 text-sm">
-                    <div className="font-medium">Authentication Token:</div>
-                    <div className="break-all bg-white p-2 rounded font-mono text-xs">{token}</div>
-                    <div className="mt-2 text-xs text-gray-500">
-                        Token stored in localStorage and displayed above for verification
-                    </div>
-                </div>
-            )}
+
         </div>
     </div> 
 }
