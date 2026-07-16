@@ -11,7 +11,7 @@ import axios from "axios"
 
 export function Dashboard() {
   const [modalOpen, setModalOpen] = useState(false);
-  const {contents, refresh} = useContent();
+  const {contents, refresh, deleteContent} = useContent();
 
   useEffect(() => {
     refresh();
@@ -41,10 +41,13 @@ export function Dashboard() {
       </div>
 
       <div className="flex gap-4 flex-wrap">
-        {contents.map(({type, link, title}) => <Card 
+        {contents.map(({_id, type, link, title}) => <Card 
+            key={_id}
+            id={_id}
             type={type}
             link={link}
             title={title}
+            onDelete={deleteContent}
         />)}
       </div>
     </div>

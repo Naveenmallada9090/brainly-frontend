@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { BACKEND_URL } from "../config";
 
 export function useContent() {
-    const [contents, setContents] = useState([]);
+    const [contents, setContents] = useState<any[]>([]);
 
     function refresh() {
         axios.get(`${BACKEND_URL}/api/v1/content`, {
@@ -20,6 +20,15 @@ export function useContent() {
             })
     }
 
+    const deleteContent = async (id: string) => {
+        const token = localStorage.getItem("token");
+        await axios.delete(`${BACKEND_URL}/api/v1/content`, {
+            data: { contentId: id },
+            headers: { Authorization: token }
+        });
+        setContents(prev => prev.filter(c => c._id !== id));
+    };
+
     useEffect(() => {
         refresh()
         const interval = setInterval(() => {
@@ -31,5 +40,5 @@ export function useContent() {
         }
     }, [])
 
-    return {contents, refresh};
+    return {contents, refresh, deleteContent};
 }

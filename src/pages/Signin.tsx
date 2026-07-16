@@ -9,7 +9,6 @@ import { useNavigate } from "react-router-dom";
 export function Signin() {
     const usernameRef = useRef<HTMLInputElement>(null);
     const passwordRef = useRef<HTMLInputElement>(null);
-    const [token, setToken] = useState<string | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
     const navigate = useNavigate();
 
@@ -30,7 +29,6 @@ export function Signin() {
             console.log("Signin response:", response);
             const jwt = response.data.token;
             console.log("Token received:", jwt);
-            setToken(jwt);
             localStorage.setItem("token", jwt);
             alert("Signed in successfully!");
             navigate("/dashboard");
