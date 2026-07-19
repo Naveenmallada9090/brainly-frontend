@@ -1,79 +1,134 @@
 import { useRef, useState } from "react";
 import { CrossIcon } from "../icons/CrossIcon";
-import { YoutubeIcon } from "../icons/YoutubeIcon";
-import { TwitterIcon } from "../icons/TwitterIcon";
 import { PlusIcon } from "../icons/PlusIcon";
 import { Button } from "./Button";
-import { Input } from "./Input";
+import { YoutubeIcon } from "../icons/YoutubeIcon";
+import { TwitterIcon } from "../icons/TwitterIcon";
+import { FileText, Link2, Tags } from "lucide-react";
 import { BACKEND_URL } from "../config";
 import axios from "axios";
 
 const ContentType = {
-    Youtube: "youtube",
-    Twitter: "twitter"
+  Youtube: "youtube",
+  Twitter: "twitter",
+  Document: "document",
+  Link: "link",
+  Tag: "tag"
 } as const;
 
 type ContentType = typeof ContentType[keyof typeof ContentType];
-// controlled component
-export function CreateContentModal({open, onClose}: {open: boolean; onClose: () => void}) {
-    const titleRef = useRef<HTMLInputElement>(null);
-    const linkRef = useRef<HTMLInputElement>(null);
-    const [type, setType] = useState<ContentType>(ContentType.Youtube);
 
-    async function addContent() {
-        const title = titleRef.current?.value;
-        const link = linkRef.current?.value;
+export function CreateContentModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const titleRef = useRef<HTMLInputElement>(null);
+  const linkRef = useRef<HTMLInputElement>(null);
+  const [type, setType] = useState<ContentType>(ContentType.Youtube);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
-        await axios.post(`${BACKEND_URL}/api/v1/content`, {
-            link,
-            title,
-            type
-        }, {
-            headers: {
-                "Authorization": localStorage.getItem("token")
-            }
-        })
-
-        onClose();
-
+  const handleSave = async () => {
+    const title = titleRef.current?.value.trim();
+    const link = linkRef.current?.value.trim();
+    if (!title || !link) {
+      setError("Title and link are required");
+      return;
     }
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await axios.post(`${BACKEND_URL}/api/v1/content`, {
+        link,
+        title,
+        type
+      }, {
+        headers: {
+          "Authorization": localStorage.getItem("token")
+        }
+      });
+      setSuccess("Content added successfully");
+      setTimeout(() => {
+        onClose();
+      }, 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    return <div>
-        {open && <div> 
-            <div className="w-screen h-screen bg-slate-500 fixed top-0 left-0 opacity-60 flex justify-center">
-               
+  return (
+    <div>
+    {open && (
+      <>
+        {/* Overlay - covers entire screen, semi-white, closes modal on click */}
+        <div className="fixed inset-0 bg-white/95" onClick={onClose}></div>
+        {/* Modal container - centered, above overlay */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+          <div className="relative p-4 w-full max-w-md mx-auto bg-white opacity-100 rounded-lg shadow-xl pointer-events-auto">
+            <div className="flex justify-between items-start">
+              <h2 className="text-xl font-bold">Add Content</h2>
+              <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+                <CrossIcon />
+              </button>
             </div>
-            <div className="w-screen h-screen fixed top-0 left-0 flex justify-center">
-                <div className="flex flex-col justify-center">
-                    <span className="bg-white opacity-100 p-4 rounded fixed">
-                        <div className="flex justify-end">
-                            <div onClick={onClose} className="cursor-pointer">
-                                <CrossIcon />
-                            </div>
-                        </div>
-                        <div>
-                            <Input reference={titleRef} placeholder={"Title"} />
-                            <Input reference={linkRef} placeholder={"Link"} />
-                        </div>
-                        <div>
-                            <h1>Type</h1>
-                            <div className="flex gap-1 justify-center pb-2">
-<Button text="Youtube" variant={type === ContentType.Youtube ? "primary" : "secondary"} onClick={() => {
-    setType(ContentType.Youtube)
-}} startIcon={<YoutubeIcon />}></Button>
-<Button text="Twitter" variant={type === ContentType.Twitter ? "primary" : "secondary"} onClick={() => {
-    setType(ContentType.Twitter)
-}} startIcon={<TwitterIcon />}></Button>
-                            </div>
-                        </div>
-                        <div className="flex justify-center">
-                            <Button onClick={addContent} variant="primary" text="Submit" startIcon={<PlusIcon />} />
-                        </div>
+            <div>
+              <input
+                ref={titleRef}
+                placeholder="Title"
+                className="mb-2 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
+              <input
+                ref={linkRef}
+                placeholder="Link"
+                className="mb-2 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
+            </div>
+            <div>
+              <h1 className="mb-2">Type</h1>
+              <div className="flex gap-1 justify-center pb-2">
+                {[ContentType.Youtube, ContentType.Twitter, ContentType.Document, ContentType.Link, ContentType.Tag].map((value) => (
+                  <button
+                    key={value}
+                    onClick={() => setType(value)}
+                    className={`px-3 py-1 rounded ${type === value ? "bg-purple-600 text-white" : "bg-purple-200 text-purple-600"} text-sm`}
+                  >
+                    {value.charAt(0).toUpperCase() + value.slice(1)}
+                    {/* Icon */}
+                    <span className="ml-2 h-4 w-4 flex items-center justify-center">
+                      {value === ContentType.Youtube && <YoutubeIcon />}
+                      {value === ContentType.Twitter && <TwitterIcon />}
+                      {value === ContentType.Document && <FileText className="h-4 w-4" />}
+                      {value === ContentType.Link && <Link2 className="h-4 w-4" />}
+                      {value === ContentType.Tag && <Tags className="h-4 w-4" />}
                     </span>
-                </div>     
+                  </button>
+                ))}
+              </div>
             </div>
-            
-        </div>}
-    </div>
-
+            <div className="flex justify-center mt-4">
+              <Button
+                onClick={handleSave}
+                variant="primary"
+                text="Add"
+                startIcon={<PlusIcon />}
+                loading={loading}
+              />
+            </div>
+            {error && (
+              <div className="mt-3 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
+                {error}
+              </div>
+            )}
+            {success && (
+              <div className="mt-3 p-3 bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg">
+                {success}
+              </div>
+            )}
+          </div>
+        </div>
+      </>
+    )}
+  </div>
+  );
 }
