@@ -75,88 +75,90 @@ export function Card({title, link, type, id, pinned = false, onDelete, onToggleP
         await onTogglePin?.(id);
     };
 
-    // Twitter/X embed via blockquote + widgets.js with cards visible for media
+    // Twitter/X embed via oEmbed so media/cards are always rendered
     useEffect(() => {
         if (type !== "twitter") return;
         const el = twitterRef.current;
         if (!el) return;
 
-        const normalizedLink = link.replace("x.com", "twitter.com");
+        let cancelled = false;
 
-        const renderTweet = () => {
-            // Clear the element
-            el.innerHTML = "";
-            // Create blockquote
-            const blockquote = document.createElement("blockquote");
-            blockquote.className = "twitter-tweet";
-            blockquote.setAttribute("data-cards", "visible");
-            blockquote.setAttribute("data-dnt", "true");
-            // Create anchor
-            const anchor = document.createElement("a");
-            // Normalize URL: ensure twitter.com hostname, remove query parameters? Keep as is.
-            let url = normalizedLink;
-            // Ensure we use https://twitter.com
+        const normalizeToTwitter = (raw: string): string => {
             try {
-                const urlObj = new URL(url);
-                // Normalize host
-                if (urlObj.host.includes('twitter.com') || urlObj.host.includes('x.com') || urlObj.host.includes('mobile.twitter.com')) {
-                    urlObj.hostname = 'twitter.com';
-                    // Optionally remove query parameters that might interfere (optional)
-                    // urlObj.search = '';
-                    url = urlObj.toString();
+                const url = new URL(raw);
+                const host = url.host.toLowerCase();
+                if (host === "x.com" || host.endsWith(".x.com") || host === "mobile.twitter.com") {
+                    url.hostname = "twitter.com";
                 }
-            } catch (_) {
-                // If URL invalid, keep original
-            }
-            anchor.href = url;
-            blockquote.appendChild(anchor);
-            // Append blockquote to the element
-            el.appendChild(blockquote);
-            // Load the widget
-            if (window.twttr && window.twttr.widgets) {
-                window.twttr.widgets.load(el);
-            } else {
-                // Fallback link
-                el.innerHTML = `<a href="${url}" target="_blank" rel="noopener noreferrer">View tweet</a>`;
+                return url.toString();
+            } catch {
+                return raw;
             }
         };
 
-        const loadTwitterWidgets = (callback: () => void) => {
-            if (window.twttr && window.twttr.widgets) {
-                callback();
-                return;
-            }
-            const existingScript = document.getElementById("twitter-widgetjs");
-            if (!existingScript) {
-                const script = document.createElement("script");
-                script.src = "https://platform.twitter.com/widgets.js";
-                script.id = "twitter-widgetjs";
-                script.async = true;
-                script.charset = "utf-8";
-                script.onload = () => {
-                    const waitAndRender = () => {
-                        if (window.twttr && window.twttr.widgets) {
-                            callback();
-                        } else {
-                            setTimeout(waitAndRender, 100);
-                        }
-                    };
-                    setTimeout(waitAndRender, 100);
-                };
-                document.body.appendChild(script);
-            } else {
-                const waitAndRender = () => {
+        const tweetUrl = normalizeToTwitter(link);
+
+        const renderFallback = () => {
+            if (cancelled) return;
+            // Widget-based blockquote fallback renders text + media when widgets.js is present
+            el.innerHTML =
+                `<blockquote class="twitter-tweet" data-dnt="true">` +
+                `<a href="${tweetUrl}"></a></blockquote>`;
+            loadWidgets();
+            const tryEnhance = () => {
+                if (cancelled) return;
+                if (window.twttr && window.twttr.widgets) {
+                    window.twttr.widgets.load(el);
+                } else {
+                    setTimeout(tryEnhance, 150);
+                }
+            };
+            tryEnhance();
+        };
+
+        const loadWidgets = () => {
+            if (window.twttr && window.twttr.widgets) return;
+            if (document.getElementById("twitter-widgetjs")) return;
+            const script = document.createElement("script");
+            script.src = "https://platform.twitter.com/widgets.js";
+            script.id = "twitter-widgetjs";
+            script.async = true;
+            script.charset = "utf-8";
+            document.body.appendChild(script);
+        };
+
+        const fetchOembed = async () => {
+            try {
+                const oembedUrl =
+                    "https://publish.twitter.com/oembed?url=" +
+                    encodeURIComponent(tweetUrl) +
+                    "&omit_script=true&dnt=true";
+                const res = await fetch(oembedUrl);
+                if (!res.ok) throw new Error("oembed failed");
+                const data: { html: string } = await res.json();
+                if (cancelled) return;
+                el.innerHTML = data.html;
+                loadWidgets();
+                // Let the widget enhance the embed (media/cards) after it loads
+                const tryEnhance = () => {
+                    if (cancelled) return;
                     if (window.twttr && window.twttr.widgets) {
-                        callback();
+                        window.twttr.widgets.load(el);
                     } else {
-                        setTimeout(waitAndRender, 100);
+                        setTimeout(tryEnhance, 150);
                     }
                 };
-                setTimeout(waitAndRender, 100);
+                tryEnhance();
+            } catch {
+                renderFallback();
             }
         };
 
-        loadTwitterWidgets(renderTweet);
+        fetchOembed();
+
+        return () => {
+            cancelled = true;
+        };
     }, [type, link]);
 
     const cardBaseClasses = "p-4 bg-white rounded-md border-gray-200 max-w-72 border";
@@ -191,7 +193,7 @@ export function Card({title, link, type, id, pinned = false, onDelete, onToggleP
                 {/* Scrollable content area */}
                 <div className="pt-4 flex-1 overflow-y-auto">
                     {/* Render based on type */}
-                    {isHtml ? (
+                    {isHtml && type !== "twitter" ? (
                         // Raw HTML embed (e.g., embedded tweet or custom HTML)
                         <div className="mt-4" dangerouslySetInnerHTML={{ __html: link }} />
                     ) : type === "youtube" ? (

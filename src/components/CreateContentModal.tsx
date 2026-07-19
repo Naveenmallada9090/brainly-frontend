@@ -18,6 +18,39 @@ const ContentType = {
 
 type ContentType = typeof ContentType[keyof typeof ContentType];
 
+// Extract a Tweet URL from either a plain Twitter/X link or the official
+// embed HTML (blockquote + script widgets.js). This lets users paste either
+// form while we always store just the canonical tweet URL, so the post is
+// rendered through the same Twitter embed component with media visible.
+function extractTwitterUrl(input: string): string | null {
+  const value = input.trim();
+
+  // Official embed code pasted? Pull the tweet URL from the blockquote anchor.
+  if (value.toLowerCase().startsWith("<blockquote")) {
+    const hrefMatch = value.match(/<a[^>]+href=["']([^"']+)["']/i);
+    if (hrefMatch && hrefMatch[1]) {
+      const href = hrefMatch[1].trim();
+      // Recurse in case the extracted href is itself an embed snippet.
+      return extractTwitterUrl(href) ?? href;
+    }
+    return null;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  const host = url.host.toLowerCase();
+  if (host === "twitter.com" || host === "x.com" || host.endsWith(".twitter.com") || host.endsWith(".x.com") || host === "mobile.twitter.com") {
+    url.hostname = "twitter.com";
+  }
+  const isTweetPath = /\/(?:i\/web\/)?status\/\d+/.test(url.pathname);
+  if (!isTweetPath) return null;
+  return url.toString();
+}
+
 export function CreateContentModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const titleRef = useRef<HTMLInputElement>(null);
   const linkRef = useRef<HTMLInputElement>(null);
@@ -28,11 +61,22 @@ export function CreateContentModal({ open, onClose }: { open: boolean; onClose: 
 
   const handleSave = async () => {
     const title = titleRef.current?.value.trim();
-    const link = linkRef.current?.value.trim();
-    if (!title || !link) {
+    const rawLink = linkRef.current?.value.trim();
+    if (!title || !rawLink) {
       setError("Title and link are required");
       return;
     }
+
+    let link = rawLink;
+    if (type === ContentType.Twitter) {
+      const extracted = extractTwitterUrl(rawLink);
+      if (!extracted) {
+        setError("Please enter a valid Twitter/X post URL or embed code");
+        return;
+      }
+      link = extracted;
+    }
+
     setLoading(true);
     setError(null);
     setSuccess(null);
