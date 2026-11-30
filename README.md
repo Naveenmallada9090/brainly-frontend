@@ -4,7 +4,11 @@ A full-stack "second brain" for saving videos, tweets, documents, links and tags
 
 Built as a portfolio project with React, TypeScript, Express and MongoDB.
 
-> **Demo account:** `demo` / `demo1234` (created by the backend seed script)
+> **Live demo:** https://brainly-frontend-nu-five.vercel.app
+> **API:** https://brainly-api-v2v0.onrender.com
+> **Example shared brain:** https://brainly-frontend-nu-five.vercel.app/share/c4g87gscbb
+>
+> Sign in with **`demo` / `demo1234`** (created by the backend seed script). The API is on Render's free tier, so the first request can take ~30 seconds to wake up.
 
 ## Screenshots
 
