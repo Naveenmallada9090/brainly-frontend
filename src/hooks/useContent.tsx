@@ -14,7 +14,7 @@ export function useContent() {
             .then((response) => {
                 console.log("Fetched content:", response.data.content);
                 // Ensure each item has a pinned boolean (default false)
-                const contentWithPinned = response.data.content.map(item => ({
+                const contentWithPinned = response.data.content.map((item: any) => ({
                     ...item,
                     pinned: item.pinned ?? false
                 }));
