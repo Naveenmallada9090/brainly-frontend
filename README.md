@@ -1,75 +1,123 @@
-# React + TypeScript + Vite
+# Brainly — Your Second Brain
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A full-stack "second brain" for saving videos, tweets, documents, links and tags in one place. Add anything with a URL, pin what matters, search instantly, and share your whole collection with a single public link.
 
-Currently, two official plugins are available:
+Built as a portfolio project with React, TypeScript, Express and MongoDB.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+> **Live demo:** _coming soon_ — demo account: `demo` / `demo1234`
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Auth** — sign up / sign in with JWT sessions (7-day expiry, bcrypt-hashed passwords).
+- **Five content types** — YouTube (embedded player), Twitter/X (live embeds), documents, links and tags.
+- **Pin notes** — pinned notes float to the top and persist to the database.
+- **Edit & delete** — inline modal editing with optimistic UI and confirmation on delete.
+- **Search & filters** — full-text search plus sidebar filters with per-type counts.
+- **Public sharing** — generate a link like `/share/<hash>` that renders a read-only brain for anyone, no account needed.
+- **Polished UX** — responsive sidebar, loading skeletons, empty states, toast notifications, keyboard-friendly forms.
 
-## Expanding the ESLint configuration
+## Tech stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| Layer | Tech |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, React Router, Axios, lucide-react |
+| Backend | Node.js, Express 5, TypeScript, JWT, bcryptjs |
+| Database | MongoDB (Mongoose) |
+| Deploy | Vercel (frontend) + Render (API) + MongoDB Atlas |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Architecture
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```mermaid
+flowchart LR
+    A[React SPA<br/>Vercel] -->|axios + JWT| B[Express API<br/>Render]
+    B -->|Mongoose| C[(MongoDB Atlas)]
+    A -->|/share/:hash| B
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Auth flow: sign-in returns a signed JWT, the axios client attaches it to every request, and the API verifies ownership on each content route. Share links are public and only expose the selected user's notes.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Getting started
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### 1. Backend
+
+```bash
+cd ../brainly            # API repository
+cp .env.example .env     # set MONGODB_URI and JWT_PASSWORD
+npm install
+npm run dev              # builds + starts on http://localhost:3000
+npm run seed             # optional: creates the demo account + sample notes
+```
+
+### 2. Frontend
+
+```bash
+npm install
+cp .env.example .env     # VITE_BACKEND_URL=http://localhost:3000
+npm run dev              # http://localhost:5173
+```
+
+Sign in with `demo` / `demo1234` after running the seed script.
+
+## API overview
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| `POST` | `/api/v1/signup` | — | Create account |
+| `POST` | `/api/v1/signin` | — | Get JWT + username |
+| `GET` | `/api/v1/content` | ✅ | List the user's notes |
+| `POST` | `/api/v1/content` | ✅ | Add a note |
+| `PATCH` | `/api/v1/content/:id` | ✅ | Edit or pin a note |
+| `DELETE` | `/api/v1/content` | ✅ | Delete a note |
+| `GET` | `/api/v1/brain/share` | ✅ | Sharing status |
+| `POST` | `/api/v1/brain/share` | ✅ | Enable / disable sharing |
+| `GET` | `/api/v1/brain/:hash` | — | Public read-only brain |
+| `GET` | `/api/v1/health` | — | Health check |
+
+## Deployment
+
+### API → Render
+
+1. Push the backend repo to GitHub.
+2. In Render: **New → Blueprint**, pick the repo (uses [`render.yaml`](../brainly/render.yaml)), or create a Web Service manually:
+   - Build: `npm install && npm run build`
+   - Start: `npm start`
+   - Health check: `/api/v1/health`
+3. Set `MONGODB_URI` and `JWT_PASSWORD` (Render can generate the latter).
+4. In MongoDB Atlas → **Network Access**, allow `0.0.0.0/0` so Render can connect.
+5. Seed the demo data once from your machine: `npm run seed`.
+
+### Frontend → Vercel
+
+1. Import the repository in Vercel. Framework preset: **Vite**.
+2. Add environment variable `VITE_BACKEND_URL=https://<your-render-service>.onrender.com`.
+3. Deploy — `vercel.json` already rewrites all routes to `index.html` so `/share/:hash` works on refresh.
+
+> Render's free tier sleeps after inactivity, so the first request may take ~30s.
+
+## Project structure
 
 ```
+src/
+├── components/     # Card, modals, sidebar, toasts, auth shell
+├── context/        # Auth context (token + username)
+├── hooks/          # useContent — fetching, polling, optimistic updates
+├── icons/          # SVG brand/content icons
+├── lib/            # axios client, types
+└── pages/          # Signin, Signup, Dashboard, SharedBrain, NotFound
+```
+
+## Roadmap
+
+- Real tag model with many-to-many tagging
+- Drag-and-drop reordering
+- Export / import a brain as JSON
+- Dark mode
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start Vite dev server |
+| `npm run build` | Type-check and build for production |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint |
