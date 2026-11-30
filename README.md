@@ -4,7 +4,21 @@ A full-stack "second brain" for saving videos, tweets, documents, links and tags
 
 Built as a portfolio project with React, TypeScript, Express and MongoDB.
 
-> **Live demo:** _coming soon_ — demo account: `demo` / `demo1234`
+> **Demo account:** `demo` / `demo1234` (created by the backend seed script)
+
+## Screenshots
+
+### Dashboard
+
+![Brainly dashboard](docs/dashboard.png)
+
+### Public share link
+
+![Public shared brain](docs/shared-brain.png)
+
+### Sign in
+
+![Brainly sign in](docs/signin.png)
 
 ## Features
 
